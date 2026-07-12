@@ -70,6 +70,8 @@ TEST_CASE("shader graph connections produce root signature bindings") {
     const auto signature = RootSignatureCompiler{}.compile({program});
     REQUIRE(signature.bindings.size() == 2);
     REQUIRE(signature.bindings[0].set == static_cast<std::uint32_t>(Frequency::view));
+    REQUIRE(signature.bindings[0].descriptor == DescriptorKind::constant_buffer);
+    REQUIRE(signature.bindings[0].visibility == ShaderVisibility::fragment);
 }
 
 } // namespace

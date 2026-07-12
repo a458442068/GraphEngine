@@ -20,6 +20,7 @@ work.
 - yyjson-backed reflected JSON serialization
 - USD-style prefab sublayers, references and property overrides
 - Shader module auto-wiring and root-signature descriptor layout
+- Vulkan descriptor/pipeline layouts and synchronization2 barrier recording
 - Vendored Slang-to-SPIR-V compilation
 - fastgltf scene import
 - glTF vertex/index/image extraction with aligned staging upload batches

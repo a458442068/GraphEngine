@@ -24,3 +24,7 @@ endif()
 if(TARGET graph_engine_slang)
     graph_engine_add_test(graph_engine_slang_tests slang_tests.cpp graph_engine_slang)
 endif()
+
+if(TARGET graph_engine_vulkan)
+    graph_engine_add_test(graph_engine_platform_tests platform_tests.cpp graph_engine_vulkan)
+endif()

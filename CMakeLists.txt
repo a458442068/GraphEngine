@@ -106,7 +106,11 @@ endif()
 
 if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
     find_package(Vulkan 1.4 REQUIRED)
-    add_library(graph_engine_vulkan STATIC src/platform/vulkan_context.cpp src/platform/vma_allocator.cpp)
+    add_library(graph_engine_vulkan STATIC
+        src/platform/vulkan_context.cpp
+        src/platform/vma_allocator.cpp
+        src/platform/vulkan_barriers.cpp
+        src/platform/vulkan_pipeline_layout.cpp)
     target_link_libraries(graph_engine_vulkan PUBLIC graph_engine_core Vulkan::Vulkan
         GPUOpen::VulkanMemoryAllocator)
     target_include_directories(graph_engine_vulkan PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

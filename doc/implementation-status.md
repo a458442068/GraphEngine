@@ -15,6 +15,8 @@
 - yyjson-backed reflected JSON serialization
 - Prefab sublayer/reference/override composition
 - Shader module auto-wiring and root-signature binding allocation
+- Vulkan descriptor set/pipeline layout generation from Root Signature Graph output
+- Vulkan synchronization2 buffer/image barrier recording from compiled Render Graph barriers
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Real fastgltf parsing using a GCC-built simdjson submodule
 - glTF mesh accessor conversion, image decoding and aligned CPU staging batches
@@ -32,7 +34,7 @@ dependencies.
 ## Remaining for the visual vertical slice
 
 - Vulkan buffer/image transfer command recording and submission
-- Descriptor allocation from Root Signature Graph output
+- Descriptor pool/set allocation and descriptor writes
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
 - Resource Graph integration with timeline semaphores across submitted graphs
