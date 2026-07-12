@@ -21,6 +21,14 @@ using PassId = std::uint32_t;
 inline constexpr PassId invalid_pass = std::numeric_limits<PassId>::max();
 
 enum class Access : std::uint8_t { read, write, attachment };
+enum class ResourceKind : std::uint8_t { buffer, image_2d };
+enum class PixelFormat : std::uint8_t {
+    undefined,
+    rgba8_unorm,
+    rgba8_srgb,
+    rgba16_sfloat,
+    d32_sfloat
+};
 
 struct VirtualResource {
     std::string name;
@@ -28,6 +36,12 @@ struct VirtualResource {
     bool imported = false;
     bool exported = false;
     ResourceState initial_state = ResourceState::undefined;
+    ResourceKind kind = ResourceKind::buffer;
+    PixelFormat format = PixelFormat::undefined;
+    std::uint32_t width = 1;
+    std::uint32_t height = 1;
+    std::uint32_t mip_levels = 1;
+    std::uint32_t array_layers = 1;
 };
 
 struct ResourceUse {
@@ -71,6 +85,11 @@ class RenderGraph {
 public:
     VirtualResourceId resource(VirtualResource resource) {
         if (resource.name.empty()) throw std::invalid_argument("resource name cannot be empty");
+        if (resource.size == 0) throw std::invalid_argument("resource size cannot be zero");
+        if (resource.kind == ResourceKind::image_2d &&
+            (resource.format == PixelFormat::undefined || resource.width == 0 ||
+             resource.height == 0 || resource.mip_levels == 0 || resource.array_layers == 0))
+            throw std::invalid_argument("image resource requires format and non-zero dimensions");
         resources_.push_back(std::move(resource));
         return static_cast<VirtualResourceId>(resources_.size() - 1);
     }
@@ -211,20 +230,22 @@ private:
             if (first[id]) result.lifetimes.push_back({id, *first[id], last[id], 0});
     }
     void assign_alias_slots(std::vector<Lifetime>& lifetimes) const {
-        struct Slot { std::size_t last; std::uint64_t size; };
+        struct Slot { std::size_t last; std::uint64_t size; ResourceKind kind; };
         std::vector<Slot> slots;
         std::sort(lifetimes.begin(), lifetimes.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         for (auto& lifetime : lifetimes) {
             const auto& resource_value = resources_[lifetime.resource];
             if (resource_value.imported || resource_value.exported) {
                 lifetime.alias_slot = static_cast<std::uint32_t>(slots.size());
-                slots.push_back({lifetime.last, resource_value.size});
+                slots.push_back({lifetime.last, resource_value.size, resource_value.kind});
                 continue;
             }
             auto selected = slots.size();
             for (std::size_t i = 0; i < slots.size(); ++i)
-                if (slots[i].last < lifetime.first && slots[i].size >= resource_value.size) { selected = i; break; }
-            if (selected == slots.size()) slots.push_back({lifetime.last, resource_value.size});
+                if (slots[i].last < lifetime.first && slots[i].size >= resource_value.size &&
+                    slots[i].kind == resource_value.kind) { selected = i; break; }
+            if (selected == slots.size())
+                slots.push_back({lifetime.last, resource_value.size, resource_value.kind});
             else slots[selected].last = lifetime.last;
             lifetime.alias_slot = static_cast<std::uint32_t>(selected);
         }

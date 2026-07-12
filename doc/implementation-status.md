@@ -20,6 +20,7 @@
 - stb_image PNG/JPEG decoding
 - Vulkan device/queue enumeration implementation
 - Vulkan Memory Allocator device allocator wrapper
+- Render Graph physical resource planning and VMA alias-slot realization
 - SDL3 + Vulkan + Dear ImGui runtime target compilation
 - Catch2 tests covering the vendored dependency integrations
 
@@ -29,7 +30,6 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Physical buffer/image realization from compiled lifetimes through the VMA wrapper
 - Buffer/image upload and glTF accessor conversion
 - Descriptor allocation from Root Signature Graph output
 - Graphics/compute pipeline creation from Slang programs

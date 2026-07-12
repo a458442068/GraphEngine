@@ -1,6 +1,7 @@
 #include "graph_engine/render/executor_graph.hpp"
 #include "graph_engine/render/render_graph.hpp"
 #include "graph_engine/render/pbr_pipeline.hpp"
+#include "graph_engine/render/physical_resource_plan.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -87,6 +88,39 @@ TEST_CASE("PBR pipeline compiles all passes in order") {
                                barrier.target_queue == QueueCapability::graphics;
     }
     REQUIRE(compute_to_graphics);
+}
+
+TEST_CASE("physical resource plan preserves aliasing and imported resources") {
+    using namespace graph_engine::render;
+    RenderGraph graph;
+    const auto first = graph.resource({"first", 4096});
+    const auto second = graph.resource({"second", 2048});
+    const auto output = graph.resource({.name = "output", .size = 16384, .imported = true,
+        .exported = true, .initial_state = ResourceState::present,
+        .kind = ResourceKind::image_2d, .format = PixelFormat::rgba8_srgb,
+        .width = 64, .height = 64});
+    const auto upload = graph.pass("upload", QueueCapability::transfer);
+    const auto consume = graph.pass("consume", QueueCapability::compute);
+    const auto recycle = graph.pass("recycle", QueueCapability::compute);
+    const auto present = graph.pass("present", QueueCapability::present, true);
+    graph.write(upload, first, ResourceState::transfer_destination);
+    graph.read(consume, first, ResourceState::shader_read);
+    graph.write(recycle, second, ResourceState::transfer_destination);
+    graph.read(recycle, second, ResourceState::shader_read);
+    graph.write(recycle, output, ResourceState::transfer_destination);
+    graph.read(present, output, ResourceState::present);
+    graph.depends_on(recycle, consume);
+
+    const auto compiled = graph.compile();
+    const auto plan = plan_physical_resources(graph, compiled);
+    REQUIRE(plan.allocations.size() == 1);
+    REQUIRE(plan.allocations.front().binding_count == 2);
+    REQUIRE(plan.allocations.front().declared_size == 4096);
+    REQUIRE(plan.bindings.size() == 3);
+    REQUIRE(plan.bindings[0].allocation == plan.bindings[1].allocation);
+    REQUIRE(plan.bindings[2].allocation == PhysicalResourceBinding::imported_allocation);
+    REQUIRE(has_usage(plan.bindings[0].usage, PhysicalUsage::transfer_destination));
+    REQUIRE(has_usage(plan.bindings[0].usage, PhysicalUsage::shader_read));
 }
 
 } // namespace

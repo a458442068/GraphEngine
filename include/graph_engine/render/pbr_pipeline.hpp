@@ -22,11 +22,19 @@ struct PbrPipeline {
 inline PbrPipeline make_pbr_pipeline(std::uint32_t width, std::uint32_t height) {
     PbrPipeline result;
     const auto pixels = static_cast<std::uint64_t>(width) * height;
-    result.shadow_map = result.graph.resource({"ShadowMap", 2048ULL * 2048ULL * 4ULL});
-    result.depth = result.graph.resource({"SceneDepth", pixels * 4ULL});
-    result.hdr_color = result.graph.resource({"HdrColor", pixels * 8ULL});
+    result.shadow_map = result.graph.resource({.name = "ShadowMap",
+        .size = 2048ULL * 2048ULL * 4ULL, .kind = ResourceKind::image_2d,
+        .format = PixelFormat::d32_sfloat, .width = 2048, .height = 2048});
+    result.depth = result.graph.resource({.name = "SceneDepth", .size = pixels * 4ULL,
+        .kind = ResourceKind::image_2d, .format = PixelFormat::d32_sfloat,
+        .width = width, .height = height});
+    result.hdr_color = result.graph.resource({.name = "HdrColor", .size = pixels * 8ULL,
+        .kind = ResourceKind::image_2d, .format = PixelFormat::rgba16_sfloat,
+        .width = width, .height = height});
     result.back_buffer = result.graph.resource(
-        {"BackBuffer", pixels * 4ULL, true, true, ResourceState::present});
+        {.name = "BackBuffer", .size = pixels * 4ULL, .imported = true, .exported = true,
+         .initial_state = ResourceState::present, .kind = ResourceKind::image_2d,
+         .format = PixelFormat::rgba8_srgb, .width = width, .height = height});
 
     result.shadow = result.graph.pass("Shadow", QueueCapability::graphics);
     result.depth_prepass = result.graph.pass("DepthPrepass", QueueCapability::graphics);

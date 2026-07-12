@@ -25,6 +25,7 @@ work.
 - stb_image PNG/JPEG decoding
 - Vulkan physical-device/queue enumeration
 - Vulkan Memory Allocator device allocator integration
+- Compiled Render Graph lifetime realization with VMA alias-slot allocations
 - SDL3 + Vulkan + Dear ImGui runtime target
 - Catch2 dependency integration tests
 
