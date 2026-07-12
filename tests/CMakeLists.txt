@@ -13,6 +13,7 @@ graph_engine_add_test(graph_engine_dependency_tests dependency_tests.cpp
 
 if(TARGET graph_engine_async)
     graph_engine_add_test(graph_engine_async_tests async_tests.cpp graph_engine_async)
+    graph_engine_add_test(graph_engine_hot_reload_tests hot_reload_tests.cpp graph_engine_hot_reload)
 endif()
 
 if(TARGET graph_engine_gltf)

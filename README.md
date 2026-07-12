@@ -31,6 +31,8 @@ work.
 - Vulkan Memory Allocator device allocator integration
 - Compiled Render Graph lifetime realization with VMA alias-slot allocations
 - SDL3 + Vulkan + Dear ImGui runtime target
+- Engine editor panels for scene, asset, content, executor, render/resource and shader graphs
+- Async file watching and incremental Cook dependency closure planning
 - Catch2 dependency integration tests
 
 ## Requirements
@@ -74,7 +76,9 @@ On macOS, the runtime requires a graphical session with Metal available.
 ## Current boundary
 
 The architecture/compiler foundation and dependency-backed platform integration
-are in place. The editor target currently validates the vendored SDL3 + Vulkan +
-ImGui rendering path. Engine-specific editor panels, GPU realization of compiled
-Render Graph resources, a full PBR renderer, hot reload, incremental file
-watching and language plugins remain subsequent increments.
+are in place. The editor target runs the vendored SDL3 + Vulkan + ImGui path and
+replaces the upstream demo with GraphEngine inspection panels. Physical Render
+Graph resources, file-change detection and Cook dependency closure planning are
+implemented. Live panel binding, Vulkan upload/descriptor/pipeline commands, a
+complete PBR renderer, automatic reload execution and language plugins remain
+subsequent increments.

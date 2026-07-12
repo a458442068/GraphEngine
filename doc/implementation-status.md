@@ -27,6 +27,8 @@
 - Vulkan Memory Allocator device allocator wrapper
 - Render Graph physical resource planning and VMA alias-slot realization
 - SDL3 + Vulkan + Dear ImGui runtime target compilation
+- Engine ImGui panels replacing the upstream demo window
+- Async file snapshot watcher and incremental Cook dependency closure
 - Catch2 tests covering the vendored dependency integrations
 
 All non-system dependencies are now present and built from Git submodules. The
@@ -40,8 +42,8 @@ dependencies.
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
 - Multi-queue timeline semaphore waits/signals across submitted Render Graphs
-- Engine-specific ImGui graph/asset/resource/scene panels
-- File watching, incremental Cook and shader/graph hot reload
+- Live editor panel binding to running engine graph instances
+- Automatic incremental Cook and shader/graph reload execution from file events
 - Linux runtime and macOS graphical-session validation
 
 The current Codex macOS environment has no Metal device. MoltenVK therefore

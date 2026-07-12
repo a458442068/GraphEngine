@@ -84,6 +84,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stdexec/include/stdexec/execu
     target_link_libraries(graph_engine_async INTERFACE graph_engine_core Threads::Threads)
     target_include_directories(graph_engine_async SYSTEM INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stdexec/include)
+    add_library(graph_engine_hot_reload STATIC src/asset/hot_reload.cpp)
+    target_link_libraries(graph_engine_hot_reload PUBLIC graph_engine_async)
+    target_include_directories(graph_engine_hot_reload PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_options(graph_engine_hot_reload PRIVATE -Wall -Wextra -Wpedantic -Werror)
 else()
     message(WARNING "stdexec submodule is missing; async targets are disabled")
 endif()
@@ -179,12 +183,12 @@ if(GRAPH_ENGINE_BUILD_RUNTIME)
         third_party/imgui third_party/imgui/backends)
     target_link_libraries(graph_engine_imgui PUBLIC SDL3::SDL3 Vulkan::Vulkan)
 
-    # This target validates the complete SDL3 + Vulkan + ImGui platform path.
-    # Engine-specific panels replace the demo window in the next runtime increment.
     add_executable(graph_engine_editor
-        third_party/imgui/examples/example_sdl3_vulkan/main.cpp)
+        src/editor/editor_main.cpp
+        src/editor/panels.cpp)
     target_link_libraries(graph_engine_editor PRIVATE graph_engine_core graph_engine_async
-        graph_engine_imgui SDL3::SDL3 Vulkan::Vulkan)
+        graph_engine_hot_reload graph_engine_imgui SDL3::SDL3 Vulkan::Vulkan)
+    target_include_directories(graph_engine_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         find_library(CLANG_RT_OSX NAMES clang_rt.osx
             PATHS /Library/Developer/CommandLineTools/usr/lib/clang/17/lib/darwin
