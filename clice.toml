@@ -1,0 +1,8 @@
+[project]
+compile_commands_paths = [
+  "${workspace}/build/compile_commands.json"
+]
+
+cache_dir = "${workspace}/.clice"
+logging_dir = "${workspace}/.clice/logs"
+enable_indexing = true
