@@ -1,0 +1,75 @@
+# GraphEngine
+
+GraphEngine is a C++26 graph-oriented engine architecture based on the design in
+`doc/starengine-article/article.md`. The implementation uses GCC reflection for
+schema/component infrastructure and NVIDIA stdexec for structured asynchronous
+work.
+
+## Implemented foundation
+
+- Stable index/generation vertex and edge handles
+- Independent ownership, reference, dependency and transfer relations
+- Name, path and UUID lookup with subtree reindexing
+- Reflection-generated schemas, binary serialization and field-wise SoA pools
+- Boost.Graph views for algorithms over an individual relation
+- stdexec CPU/I/O schedulers and dynamic dependency task graphs
+- Executor, Resource and offline Render Graph models
+- Render pass culling, hazard dependencies, lifetimes, alias slots and barriers
+- Asset/Content graphs, UUID hard links and path soft links
+- Versioned, aligned and zstd-compressed cooked packages
+- yyjson-backed reflected JSON serialization
+- USD-style prefab sublayers, references and property overrides
+- Shader module auto-wiring and root-signature descriptor layout
+- Vendored Slang-to-SPIR-V compilation
+- fastgltf scene import
+- stb_image PNG/JPEG decoding
+- Vulkan physical-device/queue enumeration
+- Vulkan Memory Allocator device allocator integration
+- SDL3 + Vulkan + Dear ImGui runtime target
+- Catch2 dependency integration tests
+
+## Requirements
+
+- GCC 16.1 or newer
+- CMake 3.25 or newer and Ninja
+- Vulkan SDK 1.4; MoltenVK on macOS
+- Git submodules initialized recursively
+
+stdexec, Boost, SDL3, Dear ImGui, Slang, VMA, fastgltf, simdjson, stb,
+yyjson, zstd and Catch2 are built from the pinned Git submodules. Vulkan SDK,
+Validation Layers and MoltenVK remain environment prerequisites.
+
+The engine intentionally fails configuration without GCC C++26 reflection
+revision `202603` and the `-freflection` flag.
+
+## Build
+
+```sh
+git submodule update --init --recursive
+
+cmake -S . -B build-gcc16 -G Ninja \
+  -DCMAKE_CXX_COMPILER=g++-16 \
+  -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-gcc16
+ctest --test-dir build-gcc16 --output-on-failure
+```
+
+Build the SDL3/Vulkan/ImGui runtime:
+
+```sh
+cmake -S . -B build-runtime -G Ninja \
+  -DCMAKE_CXX_COMPILER=g++-16 \
+  -DGRAPH_ENGINE_BUILD_RUNTIME=ON
+cmake --build build-runtime
+./build-runtime/graph_engine_editor
+```
+
+On macOS, the runtime requires a graphical session with Metal available.
+
+## Current boundary
+
+The architecture/compiler foundation and dependency-backed platform integration
+are in place. The editor target currently validates the vendored SDL3 + Vulkan +
+ImGui rendering path. Engine-specific editor panels, GPU realization of compiled
+Render Graph resources, a full PBR renderer, hot reload, incremental file
+watching and language plugins remain subsequent increments.

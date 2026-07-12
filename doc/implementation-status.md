@@ -1,0 +1,45 @@
+# Implementation status
+
+## Complete and tested
+
+- GCC 16.1 C++26 reflection toolchain enforcement
+- Stable graph handles, independent relation types, UUID/path indexes and reflected SoA pools
+- Boost.Graph relation views
+- Reflection schema and version-checked binary serialization
+- stdexec CPU/I/O schedulers and dependency task graph execution
+- Executor, Resource and Render Graph models
+- Render Graph culling, hazards, lifetimes, alias slots, state and queue barriers
+- Standard Shadow/Depth/Forward/Sky/ToneMapping/ImGui/Present graph template
+- Asset and Content graphs
+- Versioned, aligned, zstd-compressed Cook package
+- yyjson-backed reflected JSON serialization
+- Prefab sublayer/reference/override composition
+- Shader module auto-wiring and root-signature binding allocation
+- Real Slang to SPIR-V compilation from the pinned submodule
+- Real fastgltf parsing using a GCC-built simdjson submodule
+- stb_image PNG/JPEG decoding
+- Vulkan device/queue enumeration implementation
+- Vulkan Memory Allocator device allocator wrapper
+- SDL3 + Vulkan + Dear ImGui runtime target compilation
+- Catch2 tests covering the vendored dependency integrations
+
+All non-system dependencies are now present and built from Git submodules. The
+Vulkan SDK, Validation Layers and MoltenVK are the only platform-installed
+dependencies.
+
+## Remaining for the visual vertical slice
+
+- Physical buffer/image realization from compiled lifetimes through the VMA wrapper
+- Buffer/image upload and glTF accessor conversion
+- Descriptor allocation from Root Signature Graph output
+- Graphics/compute pipeline creation from Slang programs
+- Command recording for the PBR pass template
+- Resource Graph integration with timeline semaphores across submitted graphs
+- Engine-specific ImGui graph/asset/resource/scene panels
+- File watching, incremental Cook and shader/graph hot reload
+- GPU completion sender with stop-token-aware teardown
+- Linux runtime and macOS graphical-session validation
+
+The current Codex macOS environment has no Metal device. MoltenVK therefore
+returns `VK_ERROR_INCOMPATIBLE_DRIVER` at instance creation, so Vulkan execution
+and screenshots cannot be validated here even though the runtime target links.
