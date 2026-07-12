@@ -22,6 +22,7 @@ work.
 - Shader module auto-wiring and root-signature descriptor layout
 - Vendored Slang-to-SPIR-V compilation
 - fastgltf scene import
+- glTF vertex/index/image extraction with aligned staging upload batches
 - stb_image PNG/JPEG decoding
 - Vulkan physical-device/queue enumeration
 - Vulkan Memory Allocator device allocator integration

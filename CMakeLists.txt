@@ -99,7 +99,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fastgltf/CMakeLists.txt" AND 
     set(FASTGLTF_ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)
     add_subdirectory(third_party/fastgltf EXCLUDE_FROM_ALL)
     add_library(graph_engine_gltf STATIC src/asset/gltf_importer.cpp)
-    target_link_libraries(graph_engine_gltf PUBLIC graph_engine_core fastgltf::fastgltf)
+    target_link_libraries(graph_engine_gltf PUBLIC graph_engine_core graph_engine_image fastgltf::fastgltf)
     target_include_directories(graph_engine_gltf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_options(graph_engine_gltf PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()

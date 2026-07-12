@@ -17,6 +17,7 @@
 - Shader module auto-wiring and root-signature binding allocation
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Real fastgltf parsing using a GCC-built simdjson submodule
+- glTF mesh accessor conversion, image decoding and aligned CPU staging batches
 - stb_image PNG/JPEG decoding
 - Vulkan device/queue enumeration implementation
 - Vulkan Memory Allocator device allocator wrapper
@@ -30,7 +31,7 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Buffer/image upload and glTF accessor conversion
+- Vulkan buffer/image transfer command recording and submission
 - Descriptor allocation from Root Signature Graph output
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
