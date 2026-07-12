@@ -78,12 +78,26 @@ VulkanContext::VulkanContext() {
         }
     }
     if (!physical_device_) throw std::runtime_error("no Vulkan graphics queue");
+    VkPhysicalDeviceVulkan12Features supported_12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+    VkPhysicalDeviceVulkan13Features supported_13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
+    supported_12.pNext = &supported_13;
+    VkPhysicalDeviceFeatures2 supported{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &supported_12};
+    vkGetPhysicalDeviceFeatures2(physical_device_, &supported);
+    if (!supported_12.timelineSemaphore || !supported_13.synchronization2)
+        throw std::runtime_error("Vulkan timeline semaphores and synchronization2 are required");
+    VkPhysicalDeviceVulkan12Features requested_12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+    VkPhysicalDeviceVulkan13Features requested_13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
+    requested_12.timelineSemaphore = VK_TRUE;
+    requested_12.pNext = &requested_13;
+    requested_13.synchronization2 = VK_TRUE;
     const float priority = 1.0F;
     const VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0,
                                               selected_family, 1, &priority};
-    const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, nullptr, 0, 1,
+    const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &requested_12, 0, 1,
                                           &queue_info, 0, nullptr, 0, nullptr, nullptr};
     check(vkCreateDevice(physical_device_, &device_info, nullptr, &device_), "create Vulkan device");
+    graphics_queue_family_ = selected_family;
+    vkGetDeviceQueue(device_, selected_family, 0, &graphics_queue_);
 }
 
 VulkanContext::~VulkanContext() {

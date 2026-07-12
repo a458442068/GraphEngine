@@ -110,8 +110,9 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
         src/platform/vulkan_context.cpp
         src/platform/vma_allocator.cpp
         src/platform/vulkan_barriers.cpp
-        src/platform/vulkan_pipeline_layout.cpp)
-    target_link_libraries(graph_engine_vulkan PUBLIC graph_engine_core Vulkan::Vulkan
+        src/platform/vulkan_pipeline_layout.cpp
+        src/platform/vulkan_timeline.cpp)
+    target_link_libraries(graph_engine_vulkan PUBLIC graph_engine_core graph_engine_async Vulkan::Vulkan
         GPUOpen::VulkanMemoryAllocator)
     target_include_directories(graph_engine_vulkan PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_options(graph_engine_vulkan PRIVATE -Wall -Wextra -Wpedantic -Werror

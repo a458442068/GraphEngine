@@ -3,6 +3,7 @@
 #include "graph_engine/render/executor_graph.hpp"
 
 #include <cstdint>
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -49,14 +50,21 @@ public:
 
     StateTransition transition(VertexHandle resource, ResourceState state,
                                std::uint32_t queue_family) {
+        return transition_at(resource, state, queue_family, timeline_ + 1);
+    }
+
+    StateTransition transition_at(VertexHandle resource, ResourceState state,
+                                  std::uint32_t queue_family, std::uint64_t timeline_value) {
+        if (timeline_value < timeline_) throw std::invalid_argument("resource timeline moved backwards");
         auto record = kernel_.component<ResourceRecord>(resource);
         StateTransition result{resource, record.state, state, record.queue_family, queue_family,
-                               ++timeline_};
+                               timeline_value};
         record.state = state;
         record.queue_family = queue_family;
         ++record.version;
         kernel_.set_component(resource, record);
         history_.push_back(result);
+        timeline_ = std::max(timeline_, timeline_value);
         return result;
     }
 

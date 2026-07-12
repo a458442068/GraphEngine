@@ -1,4 +1,5 @@
 #include "graph_engine/async/task_graph.hpp"
+#include "graph_engine/async/gpu_completion.hpp"
 
 #include <stdexec/execution.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -40,6 +41,30 @@ TEST_CASE("task graph propagates task errors") {
     TaskGraph graph;
     graph.add("failure", SchedulerKind::cpu, [] { throw std::runtime_error("expected"); });
     REQUIRE_THROWS_AS(stdexec::sync_wait(graph.execute(runtime)).value(), std::runtime_error);
+}
+
+TEST_CASE("GPU completion stop rejects new work and drains submitted work") {
+    using namespace graph_engine::async;
+    Runtime runtime(2, 2);
+    GpuCompletionService service(runtime);
+    std::atomic_bool submitted = false;
+    std::atomic_int backend_calls = 0;
+    auto first = service.submit([&] {
+        submitted.store(true, std::memory_order_release);
+        ++backend_calls;
+        return std::uint64_t{7};
+    }, [](std::uint64_t) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); });
+    while (!submitted.load(std::memory_order_acquire)) std::this_thread::yield();
+    service.request_stop();
+    auto rejected = service.submit([&] {
+        ++backend_calls;
+        return std::uint64_t{8};
+    }, [](std::uint64_t) {});
+    const auto [value] = stdexec::sync_wait(std::move(first)).value();
+    REQUIRE(value == 7);
+    REQUIRE_THROWS_AS(stdexec::sync_wait(std::move(rejected)).value(), GpuStopped);
+    stdexec::sync_wait(service.on_empty()).value();
+    REQUIRE(backend_calls.load() == 1);
 }
 
 } // namespace

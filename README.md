@@ -13,6 +13,7 @@ work.
 - Reflection-generated schemas, binary serialization and field-wise SoA pools
 - Boost.Graph views for algorithms over an individual relation
 - stdexec CPU/I/O schedulers and dynamic dependency task graphs
+- stdexec GPU completion senders with structured stop and drain behavior
 - Executor, Resource and offline Render Graph models
 - Render pass culling, hazard dependencies, lifetimes, alias slots and barriers
 - Asset/Content graphs, UUID hard links and path soft links
@@ -21,6 +22,7 @@ work.
 - USD-style prefab sublayers, references and property overrides
 - Shader module auto-wiring and root-signature descriptor layout
 - Vulkan descriptor/pipeline layouts and synchronization2 barrier recording
+- Vulkan timeline semaphore submission and Resource Graph timeline tracking
 - Vendored Slang-to-SPIR-V compilation
 - fastgltf scene import
 - glTF vertex/index/image extraction with aligned staging upload batches

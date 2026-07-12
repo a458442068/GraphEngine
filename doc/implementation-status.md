@@ -7,6 +7,7 @@
 - Boost.Graph relation views
 - Reflection schema and version-checked binary serialization
 - stdexec CPU/I/O schedulers and dependency task graph execution
+- stdexec structured GPU completion service with stop/drain semantics
 - Executor, Resource and Render Graph models
 - Render Graph culling, hazards, lifetimes, alias slots, state and queue barriers
 - Standard Shadow/Depth/Forward/Sky/ToneMapping/ImGui/Present graph template
@@ -17,6 +18,7 @@
 - Shader module auto-wiring and root-signature binding allocation
 - Vulkan descriptor set/pipeline layout generation from Root Signature Graph output
 - Vulkan synchronization2 buffer/image barrier recording from compiled Render Graph barriers
+- Vulkan timeline semaphore submit/wait adapter and explicit Resource Graph timeline updates
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Real fastgltf parsing using a GCC-built simdjson submodule
 - glTF mesh accessor conversion, image decoding and aligned CPU staging batches
@@ -37,10 +39,9 @@ dependencies.
 - Descriptor pool/set allocation and descriptor writes
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
-- Resource Graph integration with timeline semaphores across submitted graphs
+- Multi-queue timeline semaphore waits/signals across submitted Render Graphs
 - Engine-specific ImGui graph/asset/resource/scene panels
 - File watching, incremental Cook and shader/graph hot reload
-- GPU completion sender with stop-token-aware teardown
 - Linux runtime and macOS graphical-session validation
 
 The current Codex macOS environment has no Metal device. MoltenVK therefore

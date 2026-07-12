@@ -72,6 +72,10 @@ TEST_CASE("resource graph records state transition history") {
     REQUIRE(second.source_queue == 0);
     REQUIRE(second.target_queue == 1);
     REQUIRE(graph.record(image).version == 2);
+    const auto submitted = graph.transition_at(image, ResourceState::transfer_source, 2, 17);
+    REQUIRE(submitted.timeline_value == 17);
+    REQUIRE_THROWS_AS(graph.transition_at(image, ResourceState::shader_read, 0, 16),
+                      std::invalid_argument);
 }
 
 TEST_CASE("PBR pipeline compiles all passes in order") {
