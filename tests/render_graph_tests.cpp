@@ -1,0 +1,92 @@
+#include "graph_engine/render/executor_graph.hpp"
+#include "graph_engine/render/render_graph.hpp"
+#include "graph_engine/render/pbr_pipeline.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <stdexcept>
+#include <vector>
+
+namespace {
+
+TEST_CASE("executor graph represents device topology and transfers") {
+    using namespace graph_engine;
+    using namespace graph_engine::render;
+    ExecutorGraph graph;
+    const auto adapter = graph.add("Adapter0", {.kind = ExecutorKind::adapter});
+    const auto device = graph.add("Device0", {.kind = ExecutorKind::device}, adapter);
+    const auto node = graph.add("Node0", {.kind = ExecutorKind::node}, device);
+    const auto graphics = graph.add("Graphics", {.kind = ExecutorKind::queue,
+                                                   .capability = QueueCapability::graphics,
+                                                   .family_index = 0}, node);
+    const auto transfer = graph.add("Transfer", {.kind = ExecutorKind::queue,
+                                                   .capability = QueueCapability::transfer,
+                                                   .family_index = 1}, node);
+    graph.connect(transfer, graphics, 16'000'000'000ULL, true);
+    REQUIRE(graph.kernel().path(graphics) == "/Adapter0/Device0/Node0/Graphics");
+    REQUIRE(graph.kernel().adjacent(transfer, Relation::transfer) == std::vector{graphics});
+}
+
+TEST_CASE("render graph compilation schedules live passes and barriers") {
+    using namespace graph_engine::render;
+    RenderGraph graph;
+    const auto depth = graph.resource({"depth", 4'000'000});
+    const auto color = graph.resource({"hdr", 8'000'000});
+    const auto bloom = graph.resource({"bloom", 2'000'000});
+    const auto dead = graph.resource({"unused", 1'000'000});
+    const auto output = graph.resource({"swapchain", 8'000'000, true, true,
+                                        ResourceState::present});
+
+    const auto shadow = graph.pass("shadow", QueueCapability::graphics);
+    const auto forward = graph.pass("forward", QueueCapability::graphics);
+    const auto post = graph.pass("post", QueueCapability::compute);
+    const auto present = graph.pass("present", QueueCapability::present, true);
+    const auto dead_pass = graph.pass("dead", QueueCapability::compute);
+    graph.attachment(shadow, depth, ResourceState::depth_attachment);
+    graph.read(forward, depth);
+    graph.attachment(forward, color, ResourceState::color_attachment);
+    graph.read(post, color);
+    graph.write(post, bloom, ResourceState::transfer_source);
+    graph.read(post, bloom, ResourceState::transfer_source);
+    graph.write(post, output, ResourceState::transfer_destination);
+    graph.read(present, output, ResourceState::present);
+    graph.write(dead_pass, dead, ResourceState::transfer_destination);
+
+    const auto compiled = graph.compile();
+    REQUIRE(compiled.schedule == std::vector<PassId>{shadow, forward, post, present});
+    REQUIRE(compiled.culled == std::vector<PassId>{dead_pass});
+    REQUIRE_FALSE(compiled.barriers.empty());
+    bool cross_queue = false;
+    for (const auto& barrier : compiled.barriers) cross_queue |= barrier.release_acquire;
+    REQUIRE(cross_queue);
+}
+
+TEST_CASE("resource graph records state transition history") {
+    using namespace graph_engine::render;
+    ResourceGraph graph;
+    const auto image = graph.create("Color", {.size = 4096, .imported = true});
+    const auto first = graph.transition(image, ResourceState::color_attachment, 0);
+    const auto second = graph.transition(image, ResourceState::shader_read, 1);
+    REQUIRE(first.timeline_value == 1);
+    REQUIRE(second.source_queue == 0);
+    REQUIRE(second.target_queue == 1);
+    REQUIRE(graph.record(image).version == 2);
+}
+
+TEST_CASE("PBR pipeline compiles all passes in order") {
+    using namespace graph_engine::render;
+    const auto pipeline = make_pbr_pipeline(1920, 1080);
+    const auto compiled = pipeline.graph.compile();
+    REQUIRE(compiled.schedule.size() == 7);
+    REQUIRE(compiled.culled.empty());
+    REQUIRE(pipeline.graph.get_pass(compiled.schedule.front()).name == "Shadow");
+    REQUIRE(pipeline.graph.get_pass(compiled.schedule.back()).name == "Present");
+    bool compute_to_graphics = false;
+    for (const auto& barrier : compiled.barriers) {
+        compute_to_graphics |= barrier.source_queue == QueueCapability::compute &&
+                               barrier.target_queue == QueueCapability::graphics;
+    }
+    REQUIRE(compute_to_graphics);
+}
+
+} // namespace
