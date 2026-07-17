@@ -26,6 +26,7 @@ work.
 - Vendored Slang-to-SPIR-V compilation
 - fastgltf scene import
 - glTF vertex/index/image extraction with aligned staging upload batches
+- VMA staging uploads for Vulkan vertex/index buffers and sampled images
 - stb_image PNG/JPEG decoding
 - Vulkan physical-device/queue enumeration
 - Vulkan Memory Allocator device allocator integration
@@ -71,7 +72,9 @@ cmake --build build-runtime
 ./build-runtime/graph_engine_editor
 ```
 
-On macOS, the runtime requires a graphical session with Metal available.
+On macOS, the runtime requires a graphical session with Metal available. The
+Vulkan upload smoke target can be run independently with
+`./build/graph_engine_vulkan_upload_smoke`.
 
 ## Current boundary
 

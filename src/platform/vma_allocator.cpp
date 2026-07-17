@@ -21,11 +21,13 @@ VmaAllocatorOwner::~VmaAllocatorOwner() {
 }
 
 AllocatedBuffer VmaAllocatorOwner::create_buffer(VkDeviceSize size, VkBufferUsageFlags usage,
-                                                  VmaMemoryUsage memory_usage) const {
+                                                  VmaMemoryUsage memory_usage,
+                                                  VmaAllocationCreateFlags flags) const {
     const VkBufferCreateInfo buffer{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, nullptr, 0, size, usage,
                                      VK_SHARING_MODE_EXCLUSIVE, 0, nullptr};
     VmaAllocationCreateInfo allocation{};
     allocation.usage = memory_usage;
+    allocation.flags = flags;
     AllocatedBuffer result{.size = size};
     if (vmaCreateBuffer(allocator_, &buffer, &allocation, &result.buffer, &result.allocation, nullptr) != VK_SUCCESS)
         throw std::runtime_error("allocate Vulkan buffer");
@@ -48,6 +50,14 @@ void VmaAllocatorOwner::destroy(AllocatedBuffer buffer) const noexcept {
 
 void VmaAllocatorOwner::destroy(AllocatedImage image) const noexcept {
     if (image.image) vmaDestroyImage(allocator_, image.image, image.allocation);
+}
+
+void VmaAllocatorOwner::copy_to(AllocatedBuffer buffer, std::span<const std::byte> bytes,
+                                VkDeviceSize offset) const {
+    if (offset + bytes.size() > buffer.size) throw std::out_of_range("buffer upload is out of bounds");
+    if (vmaCopyMemoryToAllocation(allocator_, bytes.data(), buffer.allocation, offset,
+                                  bytes.size()) != VK_SUCCESS)
+        throw std::runtime_error("copy to Vulkan allocation");
 }
 
 namespace {

@@ -22,6 +22,7 @@
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Real fastgltf parsing using a GCC-built simdjson submodule
 - glTF mesh accessor conversion, image decoding and aligned CPU staging batches
+- Vulkan VMA staging, buffer/image copy recording and timeline-backed submission
 - stb_image PNG/JPEG decoding
 - Vulkan device/queue enumeration implementation
 - Vulkan Memory Allocator device allocator wrapper
@@ -37,7 +38,6 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Vulkan buffer/image transfer command recording and submission
 - Descriptor pool/set allocation and descriptor writes
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
@@ -46,6 +46,7 @@ dependencies.
 - Automatic incremental Cook and shader/graph reload execution from file events
 - Linux runtime and macOS graphical-session validation
 
-The current Codex macOS environment has no Metal device. MoltenVK therefore
-returns `VK_ERROR_INCOMPATIBLE_DRIVER` at instance creation, so Vulkan execution
-and screenshots cannot be validated here even though the runtime target links.
+The Vulkan probe and upload smoke executable have been validated outside the
+sandbox on macOS MoltenVK/Metal. The upload completed through a real graphics
+queue and timeline semaphore. Windowed editor validation still requires a
+graphical session.

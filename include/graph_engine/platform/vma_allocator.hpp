@@ -5,6 +5,8 @@
 
 #include <vk_mem_alloc.h>
 
+#include <cstddef>
+#include <span>
 #include <vector>
 
 namespace graph_engine::platform {
@@ -28,11 +30,14 @@ public:
     VmaAllocatorOwner& operator=(const VmaAllocatorOwner&) = delete;
 
     [[nodiscard]] AllocatedBuffer create_buffer(VkDeviceSize size, VkBufferUsageFlags usage,
-                                                VmaMemoryUsage memory_usage) const;
+                                                VmaMemoryUsage memory_usage,
+                                                VmaAllocationCreateFlags flags = 0) const;
     [[nodiscard]] AllocatedImage create_image(const VkImageCreateInfo& image,
                                               VmaMemoryUsage memory_usage) const;
     void destroy(AllocatedBuffer buffer) const noexcept;
     void destroy(AllocatedImage image) const noexcept;
+    void copy_to(AllocatedBuffer buffer, std::span<const std::byte> bytes,
+                 VkDeviceSize offset = 0) const;
     [[nodiscard]] VmaAllocator get() const noexcept { return allocator_; }
 
 private:

@@ -115,7 +115,8 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
         src/platform/vma_allocator.cpp
         src/platform/vulkan_barriers.cpp
         src/platform/vulkan_pipeline_layout.cpp
-        src/platform/vulkan_timeline.cpp)
+        src/platform/vulkan_timeline.cpp
+        src/platform/vulkan_upload.cpp)
     target_link_libraries(graph_engine_vulkan PUBLIC graph_engine_core graph_engine_async Vulkan::Vulkan
         GPUOpen::VulkanMemoryAllocator)
     target_include_directories(graph_engine_vulkan PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -123,6 +124,8 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
         -Wno-unused-parameter -Wno-unused-variable -Wno-missing-field-initializers)
     add_executable(graph_engine_vulkan_probe examples/vulkan_probe.cpp)
     target_link_libraries(graph_engine_vulkan_probe PRIVATE graph_engine_vulkan)
+    add_executable(graph_engine_vulkan_upload_smoke examples/vulkan_upload_smoke.cpp)
+    target_link_libraries(graph_engine_vulkan_upload_smoke PRIVATE graph_engine_vulkan)
 
     set(SLANG_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
     set(SLANG_ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)
