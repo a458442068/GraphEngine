@@ -22,6 +22,7 @@ work.
 - USD-style prefab sublayers, references and property overrides
 - Shader module auto-wiring and root-signature descriptor layout
 - Vulkan descriptor/pipeline layouts and synchronization2 barrier recording
+- Vulkan descriptor pools, frequency sets and typed resource writes
 - Vulkan timeline semaphore submission and Resource Graph timeline tracking
 - Vendored Slang-to-SPIR-V compilation
 - fastgltf scene import

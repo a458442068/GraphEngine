@@ -113,6 +113,7 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
     add_library(graph_engine_vulkan STATIC
         src/platform/vulkan_context.cpp
         src/platform/vma_allocator.cpp
+        src/platform/vulkan_descriptors.cpp
         src/platform/vulkan_barriers.cpp
         src/platform/vulkan_pipeline_layout.cpp
         src/platform/vulkan_timeline.cpp

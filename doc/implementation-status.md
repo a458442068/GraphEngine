@@ -17,6 +17,7 @@
 - Prefab sublayer/reference/override composition
 - Shader module auto-wiring and root-signature binding allocation
 - Vulkan descriptor set/pipeline layout generation from Root Signature Graph output
+- Vulkan descriptor pool/set allocation and typed buffer/image/sampler writes
 - Vulkan synchronization2 buffer/image barrier recording from compiled Render Graph barriers
 - Vulkan timeline semaphore submit/wait adapter and explicit Resource Graph timeline updates
 - Real Slang to SPIR-V compilation from the pinned submodule
@@ -38,7 +39,6 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Descriptor pool/set allocation and descriptor writes
 - Graphics/compute pipeline creation from Slang programs
 - Command recording for the PBR pass template
 - Multi-queue timeline semaphore waits/signals across submitted Render Graphs

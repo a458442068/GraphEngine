@@ -1,4 +1,5 @@
 #include "graph_engine/platform/vulkan_upload.hpp"
+#include "graph_engine/platform/vulkan_descriptors.hpp"
 
 #include <stdexec/execution.hpp>
 
@@ -28,6 +29,16 @@ int main() {
     if (value != 1 || !upload->staging_released() || upload->primitives().size() != 1 ||
         upload->textures().size() != 1)
         return 2;
+    shader::Program fragment{shader::Stage::fragment, {}, {},
+        {{"Albedo", "Texture2D", "PerMaterial"},
+         {"LinearSampler", "SamplerState", "PerMaterial"}}, {}};
+    const auto signature = shader::RootSignatureCompiler{}.compile({fragment});
+    platform::VulkanPipelineLayout pipeline_layout(context, signature);
+    platform::VulkanDescriptorArena descriptors(context, signature, pipeline_layout);
+    platform::VulkanSampler sampler(context);
+    descriptors.write_image("Albedo", upload->textures().front().view);
+    descriptors.write_sampler("LinearSampler", sampler.get());
+    if (!descriptors.written("Albedo") || !descriptors.written("LinearSampler")) return 3;
     std::cout << "Vulkan upload timeline: " << value << '\n';
     return 0;
 }
