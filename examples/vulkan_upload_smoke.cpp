@@ -84,6 +84,7 @@ int run(graph_engine::platform::VulkanContext& context) {
     const auto fragment_spirv = compiler.compile_spirv(graphics_source, "fragmentMain");
     platform::VulkanComputePipeline compute(context, pipeline_layout.get(), compute_spirv,
                                              "main");
+    platform::VulkanDepthPipeline depth_pipeline(context, pipeline_layout.get(), vertex_spirv);
     platform::VulkanGraphicsPipeline graphics(context, pipeline_layout.get(), vertex_spirv,
         "main", fragment_spirv, "main", VK_FORMAT_R8G8B8A8_UNORM);
 
@@ -93,13 +94,37 @@ int run(graph_engine::platform::VulkanContext& context) {
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         VK_SHARING_MODE_EXCLUSIVE, 0, nullptr, VK_IMAGE_LAYOUT_UNDEFINED};
     const auto target = allocator.create_image(target_info, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE);
+    const VkImageCreateInfo depth_info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, nullptr, 0,
+        VK_IMAGE_TYPE_2D, VK_FORMAT_D32_SFLOAT, {64, 64, 1}, 1, 1,
+        VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_TILING_OPTIMAL,
+        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_SHARING_MODE_EXCLUSIVE, 0, nullptr,
+        VK_IMAGE_LAYOUT_UNDEFINED};
+    const auto depth_target = allocator.create_image(depth_info, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE);
     VkImageView target_view = VK_NULL_HANDLE;
+    VkImageView depth_view = VK_NULL_HANDLE;
     const VkImageViewCreateInfo target_view_info{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, nullptr,
         0, target.image, VK_IMAGE_VIEW_TYPE_2D, VK_FORMAT_R8G8B8A8_UNORM, {},
         {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
     if (vkCreateImageView(context.device(), &target_view_info, nullptr, &target_view) != VK_SUCCESS)
         return 4;
+    const VkImageViewCreateInfo depth_view_info{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, nullptr,
+        0, depth_target.image, VK_IMAGE_VIEW_TYPE_2D, VK_FORMAT_D32_SFLOAT, {},
+        {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1}};
+    if (vkCreateImageView(context.device(), &depth_view_info, nullptr, &depth_view) != VK_SUCCESS)
+        return 4;
     platform::VulkanCommandList commands(context);
+    const VkImageMemoryBarrier2 begin_depth{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2, nullptr,
+        VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+        VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+        VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
+        VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_QUEUE_FAMILY_IGNORED,
+        VK_QUEUE_FAMILY_IGNORED, depth_target.image, {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1}};
+    const VkDependencyInfo depth_dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO, nullptr, 0,
+        0, nullptr, 0, nullptr, 1, &begin_depth};
+    vkCmdPipelineBarrier2(commands.get(), &depth_dependency);
+    platform::record_indexed_depth_rendering(commands.get(), depth_pipeline.get(),
+        pipeline_layout.get(), descriptors.sets(), upload->primitives().front(), depth_view,
+        {64, 64});
     const VkImageMemoryBarrier2 begin_target{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2, nullptr,
         VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
@@ -126,10 +151,12 @@ int run(graph_engine::platform::VulkanContext& context) {
     }, [&](std::uint64_t completed) { compute_timeline.wait(completed); });
     const auto [compute_value] = stdexec::sync_wait(std::move(cross_queue)).value();
     stdexec::sync_wait(completion.on_empty()).value();
+    vkDestroyImageView(context.device(), depth_view, nullptr);
     vkDestroyImageView(context.device(), target_view, nullptr);
+    allocator.destroy(depth_target);
     allocator.destroy(target);
     if (render_value != 2 || compute_value != 1) return 5;
-    std::cout << "Vulkan upload/render/compute timeline: " << value << '/' << render_value
+    std::cout << "Vulkan upload/depth+render/compute timeline: " << value << '/' << render_value
               << '/' << compute_value << '\n';
     return 0;
 }

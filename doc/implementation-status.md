@@ -25,7 +25,7 @@
 - Queue-family ownership release/acquire barriers and typed seven-pass PBR command planning
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Vulkan compute and dynamic-rendering graphics pipeline creation from Slang SPIR-V
-- Real compute dispatch and indexed offscreen draw command recording/submission
+- Real compute dispatch, indexed offscreen draw and depth-only pass recording/submission
 - Real fastgltf parsing using a GCC-built simdjson submodule
 - glTF mesh accessor conversion, image decoding and aligned CPU staging batches
 - Vulkan VMA staging, buffer/image copy recording and timeline-backed submission
@@ -50,7 +50,7 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Vulkan pass bodies for shadow, depth/forward PBR, sky, tone mapping and present
+- Vulkan pass bodies for forward PBR lighting, sky, tone mapping, ImGui and present
 - Format-specific Shader/Render/Root Signature Graph reload compilers
 - Linux Vulkan runtime validation
 

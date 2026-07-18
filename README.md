@@ -28,7 +28,7 @@ work.
 - Split queue-family ownership barriers and typed seven-pass PBR command plans
 - Vendored Slang-to-SPIR-V compilation
 - Vulkan compute and dynamic-rendering graphics pipelines from Slang SPIR-V
-- Command recording for compute dispatch and indexed glTF draws
+- Command recording for compute dispatch, indexed glTF draws and depth-only passes
 - fastgltf scene import
 - glTF vertex/index/image extraction with aligned staging upload batches
 - VMA staging uploads for Vulkan vertex/index buffers and sampled images
