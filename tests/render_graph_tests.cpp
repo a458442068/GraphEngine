@@ -2,6 +2,7 @@
 #include "graph_engine/render/render_graph.hpp"
 #include "graph_engine/render/pbr_pipeline.hpp"
 #include "graph_engine/render/physical_resource_plan.hpp"
+#include "graph_engine/render/resource_submission.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -125,6 +126,28 @@ TEST_CASE("physical resource plan preserves aliasing and imported resources") {
     REQUIRE(plan.bindings[2].allocation == PhysicalResourceBinding::imported_allocation);
     REQUIRE(has_usage(plan.bindings[0].usage, PhysicalUsage::transfer_destination));
     REQUIRE(has_usage(plan.bindings[0].usage, PhysicalUsage::shader_read));
+}
+
+TEST_CASE("render submission records final states at the GPU timeline") {
+    using namespace graph_engine::render;
+    RenderGraph graph;
+    const auto buffer = graph.resource({"buffer", 4096, false, true});
+    const auto write = graph.pass("write", QueueCapability::transfer);
+    const auto consume = graph.pass("consume", QueueCapability::compute, true);
+    graph.write(write, buffer, ResourceState::transfer_destination);
+    graph.read(consume, buffer, ResourceState::shader_read);
+    const auto compiled = graph.compile();
+    ResourceGraph resources;
+    const auto physical = resources.create("buffer", {.size = 4096});
+    const std::vector mapping{physical};
+    const auto transitions = record_submission(resources, graph, compiled, mapping,
+        [](QueueCapability capability) {
+            return capability == QueueCapability::compute ? 3U : 2U;
+        }, 42);
+    REQUIRE(transitions.size() == 1);
+    REQUIRE(transitions[0].after == ResourceState::shader_read);
+    REQUIRE(transitions[0].target_queue == 3);
+    REQUIRE(transitions[0].timeline_value == 42);
 }
 
 } // namespace

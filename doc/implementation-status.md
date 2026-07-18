@@ -20,6 +20,8 @@
 - Vulkan descriptor pool/set allocation and typed buffer/image/sampler writes
 - Vulkan synchronization2 buffer/image barrier recording from compiled Render Graph barriers
 - Vulkan timeline semaphore submit/wait adapter and explicit Resource Graph timeline updates
+- Dedicated graphics/compute/transfer selection with shared queue synchronization
+- Cross-queue timeline semaphore waits/signals and Render Graph final-state recording
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Vulkan compute and dynamic-rendering graphics pipeline creation from Slang SPIR-V
 - Real compute dispatch and indexed offscreen draw command recording/submission
@@ -42,7 +44,6 @@ dependencies.
 ## Remaining for the visual vertical slice
 
 - Command recording for the PBR pass template
-- Multi-queue timeline semaphore waits/signals across submitted Render Graphs
 - Live editor panel binding to running engine graph instances
 - Automatic incremental Cook and shader/graph reload execution from file events
 - Linux runtime and macOS graphical-session validation

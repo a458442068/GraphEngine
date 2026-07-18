@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -92,19 +93,80 @@ VulkanContext::VulkanContext() {
     requested_12.pNext = &requested_13;
     requested_13.synchronization2 = VK_TRUE;
     requested_13.dynamicRendering = VK_TRUE;
+    std::uint32_t selected_family_count = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(physical_device_, &selected_family_count, nullptr);
+    std::vector<VkQueueFamilyProperties> selected_families(selected_family_count);
+    vkGetPhysicalDeviceQueueFamilyProperties(physical_device_, &selected_family_count,
+                                              selected_families.data());
+    auto find_family = [&](VkQueueFlags required, VkQueueFlags excluded,
+                           std::uint32_t fallback) {
+        for (std::uint32_t family = 0; family < selected_families.size(); ++family)
+            if ((selected_families[family].queueFlags & required) == required &&
+                (selected_families[family].queueFlags & excluded) == 0) return family;
+        return fallback;
+    };
+    const auto compute_family = find_family(VK_QUEUE_COMPUTE_BIT, VK_QUEUE_GRAPHICS_BIT,
+        (selected_families[selected_family].queueFlags & VK_QUEUE_COMPUTE_BIT)
+            ? selected_family : find_family(VK_QUEUE_COMPUTE_BIT, 0, selected_family));
+    const auto transfer_family = find_family(VK_QUEUE_TRANSFER_BIT,
+        VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT,
+        (selected_families[compute_family].queueFlags & VK_QUEUE_TRANSFER_BIT)
+            ? compute_family : selected_family);
+    if ((selected_families[compute_family].queueFlags & VK_QUEUE_COMPUTE_BIT) == 0 ||
+        (selected_families[transfer_family].queueFlags & VK_QUEUE_TRANSFER_BIT) == 0)
+        throw std::runtime_error("Vulkan compute and transfer queues are required");
+    std::vector<std::uint32_t> unique_families{selected_family, compute_family, transfer_family};
+    std::ranges::sort(unique_families);
+    unique_families.erase(std::unique(unique_families.begin(), unique_families.end()),
+                          unique_families.end());
     const float priority = 1.0F;
-    const VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0,
-                                              selected_family, 1, &priority};
-    const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &requested_12, 0, 1,
-                                          &queue_info, 0, nullptr, 0, nullptr, nullptr};
+    std::vector<VkDeviceQueueCreateInfo> queue_infos;
+    for (const auto family : unique_families)
+        queue_infos.push_back({VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0,
+                               family, 1, &priority});
+    const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &requested_12, 0,
+        static_cast<std::uint32_t>(queue_infos.size()), queue_infos.data(),
+        0, nullptr, 0, nullptr, nullptr};
     check(vkCreateDevice(physical_device_, &device_info, nullptr, &device_), "create Vulkan device");
-    graphics_queue_family_ = selected_family;
-    vkGetDeviceQueue(device_, selected_family, 0, &graphics_queue_);
+    auto assign_queue = [&](render::QueueCapability capability_value, std::uint32_t family) {
+        auto& slot = queues_[static_cast<std::size_t>(capability_value)];
+        slot.family = family;
+        vkGetDeviceQueue(device_, family, 0, &slot.queue);
+        for (const auto& existing : queues_) if (existing.mutex && existing.family == family) {
+            slot.mutex = existing.mutex;
+            return;
+        }
+        slot.mutex = std::make_shared<std::mutex>();
+    };
+    assign_queue(render::QueueCapability::graphics, selected_family);
+    assign_queue(render::QueueCapability::compute, compute_family);
+    assign_queue(render::QueueCapability::transfer, transfer_family);
+    assign_queue(render::QueueCapability::present, selected_family);
 }
 
 VulkanContext::~VulkanContext() {
     if (device_) vkDestroyDevice(device_, nullptr);
     if (instance_) vkDestroyInstance(instance_, nullptr);
+}
+
+VkQueue VulkanContext::queue(render::QueueCapability capability_value) const {
+    if (capability_value == render::QueueCapability::none)
+        throw std::invalid_argument("queue capability cannot be none");
+    const auto queue_value = queues_.at(static_cast<std::size_t>(capability_value)).queue;
+    if (!queue_value) throw std::out_of_range("queue capability is unavailable");
+    return queue_value;
+}
+
+std::uint32_t VulkanContext::queue_family(render::QueueCapability capability_value) const {
+    if (capability_value == render::QueueCapability::none)
+        return VK_QUEUE_FAMILY_IGNORED;
+    return queues_.at(static_cast<std::size_t>(capability_value)).family;
+}
+
+std::shared_ptr<std::mutex> VulkanContext::queue_mutex(render::QueueCapability capability_value) const {
+    if (capability_value == render::QueueCapability::none)
+        throw std::invalid_argument("queue capability cannot be none");
+    return queues_.at(static_cast<std::size_t>(capability_value)).mutex;
 }
 
 } // namespace graph_engine::platform

@@ -24,6 +24,7 @@ work.
 - Vulkan descriptor/pipeline layouts and synchronization2 barrier recording
 - Vulkan descriptor pools, frequency sets and typed resource writes
 - Vulkan timeline semaphore submission and Resource Graph timeline tracking
+- Graphics/compute/transfer queue selection with cross-queue timeline waits
 - Vendored Slang-to-SPIR-V compilation
 - Vulkan compute and dynamic-rendering graphics pipelines from Slang SPIR-V
 - Command recording for compute dispatch and indexed glTF draws

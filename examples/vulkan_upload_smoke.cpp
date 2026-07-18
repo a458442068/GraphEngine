@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <array>
 #include <iostream>
 #include <vector>
 
@@ -118,10 +119,18 @@ int main() {
         return timeline.submit(std::span<const VkCommandBuffer>(&command, 1));
     }, [&](std::uint64_t completed) { timeline.wait(completed); });
     const auto [render_value] = stdexec::sync_wait(std::move(render_future)).value();
+    platform::VulkanTimelineQueue compute_timeline(context, render::QueueCapability::compute);
+    const std::array waits{platform::TimelineWait{timeline.semaphore(), render_value,
+                                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT}};
+    auto cross_queue = completion.submit([&] {
+        return compute_timeline.submit(std::span<const VkCommandBuffer>{}, waits);
+    }, [&](std::uint64_t completed) { compute_timeline.wait(completed); });
+    const auto [compute_value] = stdexec::sync_wait(std::move(cross_queue)).value();
     stdexec::sync_wait(completion.on_empty()).value();
     vkDestroyImageView(context.device(), target_view, nullptr);
     allocator.destroy(target);
-    if (render_value != 2) return 5;
-    std::cout << "Vulkan upload/render timeline: " << value << '/' << render_value << '\n';
+    if (render_value != 2 || compute_value != 1) return 5;
+    std::cout << "Vulkan upload/render/compute timeline: " << value << '/' << render_value
+              << '/' << compute_value << '\n';
     return 0;
 }
