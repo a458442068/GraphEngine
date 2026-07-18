@@ -10,6 +10,7 @@ graph_engine_add_test(graph_engine_render_tests render_graph_tests.cpp graph_eng
 graph_engine_add_test(graph_engine_asset_shader_tests asset_shader_tests.cpp graph_engine_core)
 graph_engine_add_test(graph_engine_dependency_tests dependency_tests.cpp
     graph_engine_json graph_engine_image)
+graph_engine_add_test(graph_engine_editor_model_tests editor_model_tests.cpp graph_engine_editor_model)
 
 if(TARGET graph_engine_async)
     graph_engine_add_test(graph_engine_async_tests async_tests.cpp graph_engine_async)

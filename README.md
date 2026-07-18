@@ -38,6 +38,8 @@ work.
 - SDL3 + Vulkan + Dear ImGui runtime target
 - Engine editor panels for scene, asset, content, executor, render/resource and shader graphs
 - Async file watching and incremental Cook dependency closure planning
+- stdexec hot-reload execution for Cook, Shader and Graph handlers
+- Live editor snapshots sourced from engine domain graph instances
 - Catch2 dependency integration tests
 
 ## Requirements
@@ -85,7 +87,7 @@ Vulkan upload smoke target can be run independently with
 The architecture/compiler foundation and dependency-backed platform integration
 are in place. The editor target runs the vendored SDL3 + Vulkan + ImGui path and
 replaces the upstream demo with GraphEngine inspection panels. Physical Render
-Graph resources, file-change detection and Cook dependency closure planning are
-implemented. Live panel binding, Vulkan upload/descriptor/pipeline commands, a
-complete PBR renderer, automatic reload execution and language plugins remain
-subsequent increments.
+Graph resources, Vulkan upload/descriptor/pipeline commands, file-change driven
+reload execution and live domain-graph editor snapshots are implemented. A
+complete PBR pass recorder, production Cook/Slang reload handlers and language
+plugins remain subsequent increments.

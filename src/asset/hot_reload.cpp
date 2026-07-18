@@ -60,4 +60,45 @@ std::vector<VertexHandle> affected_cook_assets(const AssetGraph& graph,
     return result;
 }
 
+void HotReloadCoordinator::watch(VertexHandle asset, std::filesystem::path path) {
+    if (!asset) throw std::invalid_argument("hot reload asset handle cannot be empty");
+    path = std::filesystem::absolute(std::move(path)).lexically_normal();
+    watcher_.watch(path);
+    assets_.insert_or_assign(std::move(path), asset);
+}
+
+ReloadReport HotReloadCoordinator::execute(const AssetGraph& graph,
+                                           const std::vector<FileEvent>& events,
+                                           const ReloadHandlers& handlers) const {
+    std::vector<VertexHandle> changed;
+    std::unordered_map<VertexHandle, FileChange> changes;
+    for (const auto& event : events) {
+        const auto found = assets_.find(event.path);
+        if (found == assets_.end()) continue;
+        if (!graph.graph().valid(found->second)) throw std::out_of_range("watched asset is stale");
+        if (!changes.contains(found->second)) changed.push_back(found->second);
+        changes.insert_or_assign(found->second, event.change);
+    }
+    const auto affected = affected_cook_assets(graph, changed);
+    ReloadReport report{events.size(), affected.size(), 0, 0, 0};
+    for (const auto asset : affected) {
+        const auto change = changes.contains(asset) ? changes.at(asset) : FileChange::modified;
+        const auto record = graph.graph().component<AssetRecord>(asset);
+        if (handlers.cook) { handlers.cook(asset, change); ++report.cooked; }
+        if (record.kind == AssetKind::shader_module && handlers.shader) {
+            handlers.shader(asset, change);
+            ++report.shader_reloads;
+        }
+        const bool graph_asset = record.kind == AssetKind::shader_graph ||
+            record.kind == AssetKind::root_signature_graph ||
+            record.kind == AssetKind::render_dependency_graph ||
+            record.kind == AssetKind::render_queue_graph || record.kind == AssetKind::pipeline;
+        if (graph_asset && handlers.graph) {
+            handlers.graph(asset, change);
+            ++report.graph_reloads;
+        }
+    }
+    return report;
+}
+
 } // namespace graph_engine::asset

@@ -73,6 +73,7 @@ public:
     }
     [[nodiscard]] const std::vector<StateTransition>& history() const noexcept { return history_; }
     [[nodiscard]] GraphKernel& kernel() noexcept { return kernel_; }
+    [[nodiscard]] const GraphKernel& kernel() const noexcept { return kernel_; }
 
 private:
     GraphKernel kernel_;

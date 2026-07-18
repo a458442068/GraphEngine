@@ -44,3 +44,35 @@ TEST_CASE("incremental cook includes dependency closure") {
     REQUIRE(affected == std::vector{source, material, scene});
     REQUIRE(std::ranges::find(affected, unrelated) == affected.end());
 }
+
+TEST_CASE("hot reload executes cook and shader handlers on dependency closure") {
+    namespace fs = std::filesystem;
+    using namespace graph_engine::asset;
+    const auto path = fs::temp_directory_path() / "graph_engine_hot_reload_test.slang";
+    { std::ofstream output(path); output << "first"; }
+    AssetGraph graph;
+    const auto shader = graph.add("Shader", {AssetKind::shader_module, path.string(), 0});
+    const auto pipeline = graph.add("Pipeline", {AssetKind::pipeline, "pipeline.json", 0});
+    graph.cook_dependency(pipeline, shader);
+    HotReloadCoordinator coordinator;
+    coordinator.watch(shader, path);
+    { std::ofstream output(path, std::ios::app); output << " changed"; }
+    graph_engine::async::Runtime runtime(2, 1);
+    std::vector<graph_engine::VertexHandle> cooked;
+    std::vector<graph_engine::VertexHandle> shaders;
+    std::vector<graph_engine::VertexHandle> graphs;
+    auto sender = coordinator.reload(runtime, graph, {
+        [&](graph_engine::VertexHandle asset, FileChange) { cooked.push_back(asset); },
+        [&](graph_engine::VertexHandle asset, FileChange) { shaders.push_back(asset); },
+        [&](graph_engine::VertexHandle asset, FileChange) { graphs.push_back(asset); }});
+    const auto [report] = stdexec::sync_wait(std::move(sender)).value();
+    REQUIRE(report.events == 1);
+    REQUIRE(report.affected == 2);
+    REQUIRE(report.cooked == 2);
+    REQUIRE(report.shader_reloads == 1);
+    REQUIRE(report.graph_reloads == 1);
+    REQUIRE(cooked == std::vector{shader, pipeline});
+    REQUIRE(shaders == std::vector{shader});
+    REQUIRE(graphs == std::vector{pipeline});
+    fs::remove(path);
+}

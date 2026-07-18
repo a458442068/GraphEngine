@@ -78,6 +78,11 @@ target_include_directories(graph_engine_image PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb)
 target_compile_options(graph_engine_image PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
+add_library(graph_engine_editor_model STATIC src/editor/snapshot.cpp)
+target_link_libraries(graph_engine_editor_model PUBLIC graph_engine_core)
+target_include_directories(graph_engine_editor_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(graph_engine_editor_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stdexec/include/stdexec/execution.hpp")
     find_package(Threads REQUIRED)
     add_library(graph_engine_async INTERFACE)
@@ -193,6 +198,7 @@ if(GRAPH_ENGINE_BUILD_RUNTIME)
         src/editor/panels.cpp)
     target_link_libraries(graph_engine_editor PRIVATE graph_engine_core graph_engine_async
         graph_engine_hot_reload graph_engine_imgui SDL3::SDL3 Vulkan::Vulkan)
+    target_link_libraries(graph_engine_editor PRIVATE graph_engine_editor_model)
     target_include_directories(graph_engine_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         find_library(CLANG_RT_OSX NAMES clang_rt.osx

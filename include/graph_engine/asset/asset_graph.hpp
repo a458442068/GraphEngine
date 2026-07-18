@@ -86,6 +86,7 @@ public:
         return graph_.add_edge(source, target, {.relation = Relation::reference});
     }
     [[nodiscard]] GraphKernel& graph() noexcept { return graph_; }
+    [[nodiscard]] const GraphKernel& graph() const noexcept { return graph_; }
 private:
     GraphKernel graph_;
 };

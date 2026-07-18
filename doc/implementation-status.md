@@ -35,6 +35,9 @@
 - SDL3 + Vulkan + Dear ImGui runtime target compilation
 - Engine ImGui panels replacing the upstream demo window
 - Async file snapshot watcher and incremental Cook dependency closure
+- stdexec I/O-to-CPU hot-reload execution with Cook/Shader/Graph handlers
+- Live editor snapshots sourced from Asset/Content/Executor/Render/Resource/Shader/RSG graphs
+- macOS SDL3/MoltenVK/ImGui editor window and frame-loop smoke validation
 - Catch2 tests covering the vendored dependency integrations
 
 All non-system dependencies are now present and built from Git submodules. The
@@ -44,9 +47,8 @@ dependencies.
 ## Remaining for the visual vertical slice
 
 - Command recording for the PBR pass template
-- Live editor panel binding to running engine graph instances
-- Automatic incremental Cook and shader/graph reload execution from file events
-- Linux runtime and macOS graphical-session validation
+- Production Cook and Slang compiler handler integration for hot reload
+- Linux Vulkan runtime validation
 
 The Vulkan probe and upload smoke executable have been validated outside the
 sandbox on macOS MoltenVK/Metal. The upload completed through a real graphics
