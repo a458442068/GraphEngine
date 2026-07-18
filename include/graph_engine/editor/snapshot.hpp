@@ -17,6 +17,7 @@ struct EditorSources {
     const render::ResourceGraph* resources = nullptr;
     const std::vector<shader::Program>* shader_programs = nullptr;
     const shader::RootSignature* root_signature = nullptr;
+    const std::vector<std::string>* diagnostics = nullptr;
 };
 
 [[nodiscard]] EditorState snapshot_editor(const EditorSources& sources);

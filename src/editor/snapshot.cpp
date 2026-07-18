@@ -85,6 +85,9 @@ EditorState snapshot_editor(const EditorSources& sources) {
     if (sources.compiled)
         result.diagnostics.push_back("Render Graph: " + std::to_string(sources.compiled->schedule.size()) +
                                      " passes / " + std::to_string(sources.compiled->barriers.size()) + " barriers");
+    if (sources.diagnostics)
+        result.diagnostics.insert(result.diagnostics.end(), sources.diagnostics->begin(),
+                                  sources.diagnostics->end());
     return result;
 }
 

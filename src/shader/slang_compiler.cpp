@@ -23,7 +23,6 @@ void check(SlangResult result, slang::IBlob* diagnostic, const char* operation) 
 
 std::vector<std::uint32_t> SlangCompiler::compile_spirv(std::string_view source,
                                                         std::string_view entry_point) const {
-    try {
     Slang::ComPtr<slang::IGlobalSession> global;
     check(slang::createGlobalSession(global.writeRef()), nullptr, "create Slang global session");
     slang::TargetDesc target{};
@@ -56,10 +55,6 @@ std::vector<std::uint32_t> SlangCompiler::compile_spirv(std::string_view source,
     std::vector<std::uint32_t> result(code->getBufferSize() / sizeof(std::uint32_t));
     std::memcpy(result.data(), code->getBufferPointer(), code->getBufferSize());
     return result;
-    } catch (...) {
-        const char* message = slang_getLastInternalErrorMessage();
-        throw std::runtime_error(message && *message ? message : "Slang internal error without diagnostics");
-    }
 }
 
 } // namespace graph_engine::shader

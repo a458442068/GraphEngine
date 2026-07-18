@@ -40,6 +40,8 @@ work.
 - Engine editor panels for scene, asset, content, executor, render/resource and shader graphs
 - Async file watching and incremental Cook dependency closure planning
 - stdexec hot-reload execution for Cook, Shader and Graph handlers
+- Transactional production Cook/Slang reload with immutable revision snapshots
+- Reload diagnostics exposed through live editor snapshots
 - Live editor snapshots sourced from engine domain graph instances
 - Catch2 dependency integration tests
 
@@ -89,6 +91,7 @@ The architecture/compiler foundation and dependency-backed platform integration
 are in place. The editor target runs the vendored SDL3 + Vulkan + ImGui path and
 replaces the upstream demo with GraphEngine inspection panels. Physical Render
 Graph resources, Vulkan upload/descriptor/pipeline commands, typed PBR pass
-orchestration, file-change driven reload execution and live domain-graph editor
-snapshots are implemented. Complete PBR pass bodies, production Cook/Slang
-reload handlers and language plugins remain subsequent increments.
+orchestration, file-change driven production Cook/Slang reload execution and
+live domain-graph editor snapshots are implemented. Complete PBR pass bodies,
+format-specific graph reload compilers and language plugins remain subsequent
+increments.

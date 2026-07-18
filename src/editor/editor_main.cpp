@@ -44,7 +44,7 @@ struct EditorModel {
 
     [[nodiscard]] graph_engine::editor::EditorSources sources() const {
         return {&scene, &assets, &content, &executors, &pbr.graph, &compiled, &resources,
-                &programs, &signature};
+                &programs, &signature, nullptr};
     }
 };
 

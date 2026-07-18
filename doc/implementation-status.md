@@ -37,6 +37,8 @@
 - Engine ImGui panels replacing the upstream demo window
 - Async file snapshot watcher and incremental Cook dependency closure
 - stdexec I/O-to-CPU hot-reload execution with Cook/Shader/Graph handlers
+- Transactional Cook package and Slang SPIR-V hot reload from one source revision
+- Failed reload retention of previous immutable artifacts with editor diagnostics
 - Live editor snapshots sourced from Asset/Content/Executor/Render/Resource/Shader/RSG graphs
 - macOS SDL3/MoltenVK/ImGui editor window and frame-loop smoke validation
 - Catch2 tests covering the vendored dependency integrations
@@ -48,7 +50,7 @@ dependencies.
 ## Remaining for the visual vertical slice
 
 - Vulkan pass bodies for shadow, depth/forward PBR, sky, tone mapping and present
-- Production Cook and Slang compiler handler integration for hot reload
+- Format-specific Shader/Render/Root Signature Graph reload compilers
 - Linux Vulkan runtime validation
 
 The Vulkan probe and upload smoke executable have been validated outside the

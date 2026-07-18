@@ -156,6 +156,15 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
         target_link_libraries(graph_engine_slang PUBLIC graph_engine_core slang)
         target_include_directories(graph_engine_slang PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
         target_compile_options(graph_engine_slang PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(TARGET graph_engine_hot_reload)
+            add_library(graph_engine_production_reload STATIC src/asset/production_reload.cpp)
+            target_link_libraries(graph_engine_production_reload PUBLIC
+                graph_engine_hot_reload graph_engine_slang)
+            target_include_directories(graph_engine_production_reload PUBLIC
+                ${CMAKE_CURRENT_SOURCE_DIR}/include)
+            target_compile_options(graph_engine_production_reload PRIVATE
+                -Wall -Wextra -Wpedantic -Werror)
+        endif()
     else()
         message(FATAL_ERROR "Slang submodule did not define the slang target")
     endif()
