@@ -115,6 +115,7 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
         src/platform/vma_allocator.cpp
         src/platform/vulkan_descriptors.cpp
         src/platform/vulkan_barriers.cpp
+        src/platform/vulkan_pipeline.cpp
         src/platform/vulkan_pipeline_layout.cpp
         src/platform/vulkan_timeline.cpp
         src/platform/vulkan_upload.cpp)
@@ -126,7 +127,7 @@ if(GRAPH_ENGINE_BUILD_GPU_TOOLS)
     add_executable(graph_engine_vulkan_probe examples/vulkan_probe.cpp)
     target_link_libraries(graph_engine_vulkan_probe PRIVATE graph_engine_vulkan)
     add_executable(graph_engine_vulkan_upload_smoke examples/vulkan_upload_smoke.cpp)
-    target_link_libraries(graph_engine_vulkan_upload_smoke PRIVATE graph_engine_vulkan)
+    target_link_libraries(graph_engine_vulkan_upload_smoke PRIVATE graph_engine_vulkan graph_engine_slang)
 
     set(SLANG_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
     set(SLANG_ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)

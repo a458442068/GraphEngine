@@ -83,13 +83,15 @@ VulkanContext::VulkanContext() {
     supported_12.pNext = &supported_13;
     VkPhysicalDeviceFeatures2 supported{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &supported_12};
     vkGetPhysicalDeviceFeatures2(physical_device_, &supported);
-    if (!supported_12.timelineSemaphore || !supported_13.synchronization2)
-        throw std::runtime_error("Vulkan timeline semaphores and synchronization2 are required");
+    if (!supported_12.timelineSemaphore || !supported_13.synchronization2 ||
+        !supported_13.dynamicRendering)
+        throw std::runtime_error("Vulkan timeline semaphores, synchronization2 and dynamic rendering are required");
     VkPhysicalDeviceVulkan12Features requested_12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     VkPhysicalDeviceVulkan13Features requested_13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     requested_12.timelineSemaphore = VK_TRUE;
     requested_12.pNext = &requested_13;
     requested_13.synchronization2 = VK_TRUE;
+    requested_13.dynamicRendering = VK_TRUE;
     const float priority = 1.0F;
     const VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0,
                                               selected_family, 1, &priority};

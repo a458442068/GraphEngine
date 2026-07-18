@@ -25,6 +25,8 @@ work.
 - Vulkan descriptor pools, frequency sets and typed resource writes
 - Vulkan timeline semaphore submission and Resource Graph timeline tracking
 - Vendored Slang-to-SPIR-V compilation
+- Vulkan compute and dynamic-rendering graphics pipelines from Slang SPIR-V
+- Command recording for compute dispatch and indexed glTF draws
 - fastgltf scene import
 - glTF vertex/index/image extraction with aligned staging upload batches
 - VMA staging uploads for Vulkan vertex/index buffers and sampled images
