@@ -24,6 +24,28 @@ bool has_instance_extension(const char* name) {
     });
 }
 
+bool has_instance_layer(const char* name) {
+    std::uint32_t count = 0;
+    check(vkEnumerateInstanceLayerProperties(&count, nullptr), "enumerate instance layers");
+    std::vector<VkLayerProperties> layers(count);
+    check(vkEnumerateInstanceLayerProperties(&count, layers.data()), "enumerate instance layers");
+    return std::ranges::any_of(layers, [&](const auto& layer) {
+        return std::string_view(layer.layerName) == name;
+    });
+}
+
+bool has_device_extension(VkPhysicalDevice device, const char* name) {
+    std::uint32_t count = 0;
+    check(vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr),
+          "enumerate device extensions");
+    std::vector<VkExtensionProperties> extensions(count);
+    check(vkEnumerateDeviceExtensionProperties(device, nullptr, &count, extensions.data()),
+          "enumerate device extensions");
+    return std::ranges::any_of(extensions, [&](const auto& extension) {
+        return std::string_view(extension.extensionName) == name;
+    });
+}
+
 render::QueueCapability capability(VkQueueFlags flags) {
     if (flags & VK_QUEUE_GRAPHICS_BIT) return render::QueueCapability::graphics;
     if (flags & VK_QUEUE_COMPUTE_BIT) return render::QueueCapability::compute;
@@ -33,18 +55,43 @@ render::QueueCapability capability(VkQueueFlags flags) {
 
 } // namespace
 
-VulkanContext::VulkanContext() {
+VulkanContext::VulkanContext(VulkanContextOptions options) try {
     const bool portability = has_instance_extension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+    validation_enabled_ = options.enable_validation;
+    if (validation_enabled_ && !has_instance_layer("VK_LAYER_KHRONOS_validation"))
+        throw std::runtime_error("VK_LAYER_KHRONOS_validation is required");
+    if (validation_enabled_ && !has_instance_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+        throw std::runtime_error("VK_EXT_debug_utils is required for validation");
     std::vector<const char*> extensions;
     if (portability) extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+    if (validation_enabled_) extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    const std::array validation_layers{"VK_LAYER_KHRONOS_validation"};
+    const VkDebugUtilsMessengerCreateInfoEXT debug_info{
+        VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT, nullptr, 0,
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+        VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+        &VulkanContext::validation_callback, this};
     const VkApplicationInfo application{VK_STRUCTURE_TYPE_APPLICATION_INFO, nullptr, "GraphEngine", 1,
                                         "GraphEngine", 1, VK_API_VERSION_1_4};
     const VkInstanceCreateInfo instance_info{
-        VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, nullptr,
+        VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, validation_enabled_ ? &debug_info : nullptr,
         portability ? static_cast<VkInstanceCreateFlags>(VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR)
                     : VkInstanceCreateFlags{},
-        &application, 0, nullptr, static_cast<std::uint32_t>(extensions.size()), extensions.data()};
+        &application,
+        validation_enabled_ ? static_cast<std::uint32_t>(validation_layers.size()) : 0,
+        validation_enabled_ ? validation_layers.data() : nullptr,
+        static_cast<std::uint32_t>(extensions.size()), extensions.data()};
     check(vkCreateInstance(&instance_info, nullptr, &instance_), "create Vulkan instance");
+    if (validation_enabled_) {
+        const auto create_messenger = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+            vkGetInstanceProcAddr(instance_, "vkCreateDebugUtilsMessengerEXT"));
+        if (!create_messenger) throw std::runtime_error("vkCreateDebugUtilsMessengerEXT is unavailable");
+        check(create_messenger(instance_, &debug_info, nullptr, &debug_messenger_),
+              "create Vulkan debug messenger");
+    }
 
     std::uint32_t physical_count = 0;
     check(vkEnumeratePhysicalDevices(instance_, &physical_count, nullptr), "enumerate physical devices");
@@ -124,9 +171,14 @@ VulkanContext::VulkanContext() {
     for (const auto family : unique_families)
         queue_infos.push_back({VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0,
                                family, 1, &priority});
+    constexpr auto portability_subset = "VK_KHR_portability_subset";
+    std::vector<const char*> device_extensions;
+    if (has_device_extension(physical_device_, portability_subset))
+        device_extensions.push_back(portability_subset);
     const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &requested_12, 0,
         static_cast<std::uint32_t>(queue_infos.size()), queue_infos.data(),
-        0, nullptr, 0, nullptr, nullptr};
+        0, nullptr, static_cast<std::uint32_t>(device_extensions.size()),
+        device_extensions.data(), nullptr};
     check(vkCreateDevice(physical_device_, &device_info, nullptr, &device_), "create Vulkan device");
     auto assign_queue = [&](render::QueueCapability capability_value, std::uint32_t family) {
         auto& slot = queues_[static_cast<std::size_t>(capability_value)];
@@ -142,11 +194,68 @@ VulkanContext::VulkanContext() {
     assign_queue(render::QueueCapability::compute, compute_family);
     assign_queue(render::QueueCapability::transfer, transfer_family);
     assign_queue(render::QueueCapability::present, selected_family);
+} catch (...) {
+    destroy();
+    throw;
 }
 
 VulkanContext::~VulkanContext() {
+    destroy();
+}
+
+void VulkanContext::destroy() noexcept {
     if (device_) vkDestroyDevice(device_, nullptr);
+    device_ = VK_NULL_HANDLE;
+    if (debug_messenger_ && instance_) {
+        const auto destroy_messenger = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
+            vkGetInstanceProcAddr(instance_, "vkDestroyDebugUtilsMessengerEXT"));
+        if (destroy_messenger) destroy_messenger(instance_, debug_messenger_, nullptr);
+    }
+    debug_messenger_ = VK_NULL_HANDLE;
     if (instance_) vkDestroyInstance(instance_, nullptr);
+    instance_ = VK_NULL_HANDLE;
+}
+
+VKAPI_ATTR VkBool32 VKAPI_CALL VulkanContext::validation_callback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+    VkDebugUtilsMessageTypeFlagsEXT type,
+    const VkDebugUtilsMessengerCallbackDataEXT* callback_data, void* user_data) {
+    auto& context = *static_cast<VulkanContext*>(user_data);
+    VulkanValidationMessage message{
+        .severity = severity,
+        .type = type,
+        .id = callback_data ? callback_data->messageIdNumber : 0,
+        .name = callback_data && callback_data->pMessageIdName ? callback_data->pMessageIdName : "",
+        .message = callback_data && callback_data->pMessage ? callback_data->pMessage : ""};
+    std::scoped_lock lock(context.validation_mutex_);
+    context.validation_messages_.push_back(std::move(message));
+    return VK_FALSE;
+}
+
+std::vector<VulkanValidationMessage> VulkanContext::validation_messages() const {
+    std::scoped_lock lock(validation_mutex_);
+    return validation_messages_;
+}
+
+std::size_t VulkanContext::validation_error_count() const {
+    std::scoped_lock lock(validation_mutex_);
+    return std::ranges::count_if(validation_messages_, [](const auto& message) {
+        return (message.severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0;
+    });
+}
+
+void VulkanContext::throw_if_validation_errors() const {
+    const auto messages = validation_messages();
+    const auto found = std::ranges::find_if(messages, [](const auto& message) {
+        return (message.severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0;
+    });
+    if (found != messages.end())
+        throw std::runtime_error("Vulkan validation error [" + found->name + "]: " + found->message);
+}
+
+void VulkanContext::shutdown_and_validate() {
+    destroy();
+    throw_if_validation_errors();
 }
 
 VkQueue VulkanContext::queue(render::QueueCapability capability_value) const {

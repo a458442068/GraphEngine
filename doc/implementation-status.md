@@ -31,6 +31,7 @@
 - Vulkan VMA staging, buffer/image copy recording and timeline-backed submission
 - stb_image PNG/JPEG decoding
 - Vulkan device/queue enumeration implementation
+- Validation Layer/debug messenger capture with zero-error device-lifecycle smoke checks
 - Vulkan Memory Allocator device allocator wrapper
 - Render Graph physical resource planning and VMA alias-slot realization
 - SDL3 + Vulkan + Dear ImGui runtime target compilation
@@ -53,7 +54,8 @@ dependencies.
 - Format-specific Shader/Render/Root Signature Graph reload compilers
 - Linux Vulkan runtime validation
 
-The Vulkan probe and upload smoke executable have been validated outside the
-sandbox on macOS MoltenVK/Metal. The upload completed through a real graphics
-queue and timeline semaphore. Windowed editor validation still requires a
-graphical session.
+The Vulkan probe and upload/render/compute smoke executables have been validated
+outside the sandbox on macOS MoltenVK/Metal with zero Khronos Validation Layer
+errors. The upload completed through real graphics and compute queue timeline
+semaphores. The windowed editor has also completed a graphical-session smoke;
+its upstream SDL Vulkan bootstrap is not yet connected to this validation collector.

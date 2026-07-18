@@ -34,6 +34,7 @@ work.
 - VMA staging uploads for Vulkan vertex/index buffers and sampled images
 - stb_image PNG/JPEG decoding
 - Vulkan physical-device/queue enumeration
+- Opt-in Khronos Validation Layer capture with lifecycle error assertions
 - Vulkan Memory Allocator device allocator integration
 - Compiled Render Graph lifetime realization with VMA alias-slot allocations
 - SDL3 + Vulkan + Dear ImGui runtime target
@@ -83,7 +84,8 @@ cmake --build build-runtime
 
 On macOS, the runtime requires a graphical session with Metal available. The
 Vulkan upload smoke target can be run independently with
-`./build/graph_engine_vulkan_upload_smoke`.
+`./build/graph_engine_vulkan_upload_smoke`; both Vulkan smoke executables require
+the Khronos Validation Layer and fail on any validation error.
 
 ## Current boundary
 

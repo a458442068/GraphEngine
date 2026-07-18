@@ -12,9 +12,8 @@
 #include <iostream>
 #include <vector>
 
-int main() {
+int run(graph_engine::platform::VulkanContext& context) {
     using namespace graph_engine;
-    platform::VulkanContext context;
     platform::VmaAllocatorOwner allocator(context);
     platform::VulkanTimelineQueue timeline(context);
     async::Runtime runtime(2, 2);
@@ -133,4 +132,17 @@ int main() {
     std::cout << "Vulkan upload/render/compute timeline: " << value << '/' << render_value
               << '/' << compute_value << '\n';
     return 0;
+}
+
+int main() {
+    try {
+        graph_engine::platform::VulkanContext context({.enable_validation = true});
+        const auto result = run(context);
+        context.shutdown_and_validate();
+        std::cout << "Vulkan validation errors: " << context.validation_error_count() << '\n';
+        return result;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }
