@@ -45,33 +45,51 @@ ResourceStateScope resource_state_scope(render::ResourceState state) {
     throw std::logic_error("unknown resource state");
 }
 
-void record_barriers(VkCommandBuffer command_buffer, render::PassId before_pass,
-                     const render::RenderGraph& graph,
-                     const render::CompiledRenderGraph& compiled,
-                     const VmaResourceArena& resources, const QueueFamilyMap& queue_families) {
+namespace {
+
+void record_barrier_phase(VkCommandBuffer command_buffer, render::PassId pass,
+                          bool release, const render::RenderGraph& graph,
+                          const render::CompiledRenderGraph& compiled,
+                          const VmaResourceArena& resources,
+                          const QueueFamilyMap& queue_families) {
     std::vector<VkBufferMemoryBarrier2> buffers;
     std::vector<VkImageMemoryBarrier2> images;
     for (const auto& barrier : compiled.barriers) {
-        if (barrier.before_pass != before_pass) continue;
+        if (!release && barrier.before_pass != pass) continue;
         const auto source = resource_state_scope(barrier.before);
         const auto target = resource_state_scope(barrier.after);
         const auto& description = graph.get_resource(barrier.resource);
         const auto& realized = resources.resource(barrier.resource);
-        const auto source_family = barrier.release_acquire
+        auto source_family = barrier.release_acquire
             ? queue_families.family(barrier.source_queue) : VK_QUEUE_FAMILY_IGNORED;
-        const auto target_family = barrier.release_acquire
+        auto target_family = barrier.release_acquire
             ? queue_families.family(barrier.target_queue) : VK_QUEUE_FAMILY_IGNORED;
+        const bool ownership_transfer = barrier.release_acquire &&
+                                        source_family != target_family;
+        if (release && (!ownership_transfer || barrier.source_pass != pass)) continue;
+        if (!ownership_transfer) {
+            source_family = VK_QUEUE_FAMILY_IGNORED;
+            target_family = VK_QUEUE_FAMILY_IGNORED;
+        }
+        const auto source_stages = ownership_transfer && !release
+            ? VkPipelineStageFlags2{VK_PIPELINE_STAGE_2_NONE} : source.stages;
+        const auto source_access = ownership_transfer && !release
+            ? VkAccessFlags2{VK_ACCESS_2_NONE} : source.access;
+        const auto target_stages = ownership_transfer && release
+            ? VkPipelineStageFlags2{VK_PIPELINE_STAGE_2_NONE} : target.stages;
+        const auto target_access = ownership_transfer && release
+            ? VkAccessFlags2{VK_ACCESS_2_NONE} : target.access;
         if (description.kind == render::ResourceKind::buffer) {
             if (!realized.buffer) throw std::runtime_error("render graph buffer is not bound");
             buffers.push_back({VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2, nullptr,
-                source.stages, source.access, target.stages, target.access,
+                source_stages, source_access, target_stages, target_access,
                 source_family, target_family, realized.buffer, 0, VK_WHOLE_SIZE});
         } else {
             if (!realized.image) throw std::runtime_error("render graph image is not bound");
             const auto aspect = description.format == render::PixelFormat::d32_sfloat
                 ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
             images.push_back({VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2, nullptr,
-                source.stages, source.access, target.stages, target.access,
+                source_stages, source_access, target_stages, target_access,
                 source.layout, target.layout, source_family, target_family, realized.image,
                 {aspect, 0, description.mip_levels, 0, description.array_layers}});
         }
@@ -81,6 +99,25 @@ void record_barriers(VkCommandBuffer command_buffer, render::PassId before_pass,
         0, nullptr, static_cast<std::uint32_t>(buffers.size()), buffers.data(),
         static_cast<std::uint32_t>(images.size()), images.data()};
     vkCmdPipelineBarrier2(command_buffer, &dependency);
+}
+
+} // namespace
+
+void record_barriers(VkCommandBuffer command_buffer, render::PassId before_pass,
+                     const render::RenderGraph& graph,
+                     const render::CompiledRenderGraph& compiled,
+                     const VmaResourceArena& resources, const QueueFamilyMap& queue_families) {
+    record_barrier_phase(command_buffer, before_pass, false, graph, compiled, resources,
+                         queue_families);
+}
+
+void record_barriers_after(VkCommandBuffer command_buffer, render::PassId source_pass,
+                           const render::RenderGraph& graph,
+                           const render::CompiledRenderGraph& compiled,
+                           const VmaResourceArena& resources,
+                           const QueueFamilyMap& queue_families) {
+    record_barrier_phase(command_buffer, source_pass, true, graph, compiled, resources,
+                         queue_families);
 }
 
 } // namespace graph_engine::platform

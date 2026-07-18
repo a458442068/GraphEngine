@@ -59,6 +59,7 @@ struct Pass {
 
 struct Barrier {
     PassId before_pass;
+    PassId source_pass;
     VirtualResourceId resource;
     ResourceState before;
     ResourceState after;
@@ -208,6 +209,7 @@ private:
         std::vector<std::size_t> last(resources_.size());
         std::vector<ResourceState> state;
         std::vector<QueueCapability> queue(resources_.size(), QueueCapability::none);
+        std::vector<PassId> previous_pass(resources_.size(), invalid_pass);
         for (const auto& resource_value : resources_) state.push_back(resource_value.initial_state);
         for (std::size_t order = 0; order < result.schedule.size(); ++order) {
             const auto pass_id = result.schedule[order];
@@ -218,12 +220,14 @@ private:
                 const bool queue_change = previous_queue != QueueCapability::none &&
                                           previous_queue != passes_[pass_id].queue;
                 if (state[use_value.resource] != use_value.state || queue_change) {
-                    result.barriers.push_back({pass_id, use_value.resource, state[use_value.resource],
+                    result.barriers.push_back({pass_id, previous_pass[use_value.resource],
+                                               use_value.resource, state[use_value.resource],
                                                use_value.state, previous_queue, passes_[pass_id].queue,
                                                queue_change});
                 }
                 state[use_value.resource] = use_value.state;
                 queue[use_value.resource] = passes_[pass_id].queue;
+                previous_pass[use_value.resource] = pass_id;
             }
         }
         for (VirtualResourceId id = 0; id < resources_.size(); ++id)

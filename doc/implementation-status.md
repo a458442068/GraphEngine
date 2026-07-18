@@ -22,6 +22,7 @@
 - Vulkan timeline semaphore submit/wait adapter and explicit Resource Graph timeline updates
 - Dedicated graphics/compute/transfer selection with shared queue synchronization
 - Cross-queue timeline semaphore waits/signals and Render Graph final-state recording
+- Queue-family ownership release/acquire barriers and typed seven-pass PBR command planning
 - Real Slang to SPIR-V compilation from the pinned submodule
 - Vulkan compute and dynamic-rendering graphics pipeline creation from Slang SPIR-V
 - Real compute dispatch and indexed offscreen draw command recording/submission
@@ -46,7 +47,7 @@ dependencies.
 
 ## Remaining for the visual vertical slice
 
-- Command recording for the PBR pass template
+- Vulkan pass bodies for shadow, depth/forward PBR, sky, tone mapping and present
 - Production Cook and Slang compiler handler integration for hot reload
 - Linux Vulkan runtime validation
 

@@ -25,6 +25,7 @@ work.
 - Vulkan descriptor pools, frequency sets and typed resource writes
 - Vulkan timeline semaphore submission and Resource Graph timeline tracking
 - Graphics/compute/transfer queue selection with cross-queue timeline waits
+- Split queue-family ownership barriers and typed seven-pass PBR command plans
 - Vendored Slang-to-SPIR-V compilation
 - Vulkan compute and dynamic-rendering graphics pipelines from Slang SPIR-V
 - Command recording for compute dispatch and indexed glTF draws
@@ -87,7 +88,7 @@ Vulkan upload smoke target can be run independently with
 The architecture/compiler foundation and dependency-backed platform integration
 are in place. The editor target runs the vendored SDL3 + Vulkan + ImGui path and
 replaces the upstream demo with GraphEngine inspection panels. Physical Render
-Graph resources, Vulkan upload/descriptor/pipeline commands, file-change driven
-reload execution and live domain-graph editor snapshots are implemented. A
-complete PBR pass recorder, production Cook/Slang reload handlers and language
-plugins remain subsequent increments.
+Graph resources, Vulkan upload/descriptor/pipeline commands, typed PBR pass
+orchestration, file-change driven reload execution and live domain-graph editor
+snapshots are implemented. Complete PBR pass bodies, production Cook/Slang
+reload handlers and language plugins remain subsequent increments.

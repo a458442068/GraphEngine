@@ -28,5 +28,10 @@ void record_barriers(VkCommandBuffer command_buffer, render::PassId before_pass,
                      const render::RenderGraph& graph,
                      const render::CompiledRenderGraph& compiled,
                      const VmaResourceArena& resources, const QueueFamilyMap& queue_families);
+void record_barriers_after(VkCommandBuffer command_buffer, render::PassId source_pass,
+                           const render::RenderGraph& graph,
+                           const render::CompiledRenderGraph& compiled,
+                           const VmaResourceArena& resources,
+                           const QueueFamilyMap& queue_families);
 
 } // namespace graph_engine::platform

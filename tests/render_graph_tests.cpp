@@ -3,6 +3,7 @@
 #include "graph_engine/render/pbr_pipeline.hpp"
 #include "graph_engine/render/physical_resource_plan.hpp"
 #include "graph_engine/render/resource_submission.hpp"
+#include "graph_engine/render/pbr_execution.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -59,8 +60,30 @@ TEST_CASE("render graph compilation schedules live passes and barriers") {
     REQUIRE(compiled.culled == std::vector<PassId>{dead_pass});
     REQUIRE_FALSE(compiled.barriers.empty());
     bool cross_queue = false;
-    for (const auto& barrier : compiled.barriers) cross_queue |= barrier.release_acquire;
+    for (const auto& barrier : compiled.barriers) {
+        cross_queue |= barrier.release_acquire;
+        if (barrier.release_acquire) REQUIRE(barrier.source_pass != invalid_pass);
+    }
     REQUIRE(cross_queue);
+}
+
+TEST_CASE("PBR command plan covers typed passes and split queue barriers") {
+    using namespace graph_engine::render;
+    const auto pipeline = make_pbr_pipeline(1280, 720);
+    const auto compiled = pipeline.graph.compile();
+    const auto commands = plan_pbr_commands(pipeline, compiled);
+    REQUIRE(commands.size() == 7);
+    REQUIRE(commands.front().kind == PbrPassKind::shadow);
+    REQUIRE(commands.back().kind == PbrPassKind::present);
+    REQUIRE(commands[4].queue == QueueCapability::compute);
+    bool release = false;
+    bool acquire = false;
+    for (const auto& command : commands) {
+        release |= !command.barriers_after.empty();
+        acquire |= !command.barriers_before.empty() && command.queue != QueueCapability::graphics;
+    }
+    REQUIRE(release);
+    REQUIRE(acquire);
 }
 
 TEST_CASE("resource graph records state transition history") {
